@@ -86,8 +86,8 @@ module "tf_worker_01" {
   source              = "${path.root}/modules/vm"
   vm_name             = "tf-worker-01"
   vm_id               = 9003
-  node_name      = local.nodes.big.name
-  template_vm_id = local.nodes.big.template
+  node_name           = local.nodes.big.name
+  template_vm_id      = local.nodes.big.template
   ip_address          = "192.168.0.10/24"
   gateway             = "192.168.0.1"
   ssh_public_key      = trimspace(file("~/.ssh/id_ed25519.pub"))
@@ -168,10 +168,12 @@ data "vault_generic_secret" "prometheus_k8s" {
 # attaches by path. Recreating the monitoring VM leaves the data here.
 resource "proxmox_virtual_environment_vm" "data_grafana" {
   name      = "grafana-data-disk"
-  node_name = local.nodes.external_services.name
+  node_name = local.nodes.pve.name
   vm_id     = 9014
   started   = false
   on_boot   = false
+  # A node_name change migrates the VM (and its disk) instead of replacing it.
+  migrate = true
 
   # Prometheus TSDB + Loki chunks, 30d retention each. Grow with qm disk resize + resize2fs.
   disk {
@@ -190,8 +192,9 @@ module "tf_grafana_01" {
   source              = "${path.root}/modules/vm"
   vm_name             = "tf-grafana-01"
   vm_id               = 9008
-  node_name           = local.nodes.external_services.name
+  node_name           = local.nodes.pve.name
   template_vm_id      = 9303 # Packer: packer/grafana.pkr.hcl
+  template_node       = local.nodes.external_services.name
   image_baked         = true
   ip_address          = "192.168.0.23/24"
   gateway             = "192.168.0.1"

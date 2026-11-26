@@ -127,8 +127,9 @@ resource "proxmox_virtual_environment_vm" "this" {
   vm_id     = var.vm_id
 
   clone {
-    vm_id = var.template_vm_id
-    full  = true
+    vm_id     = var.template_vm_id
+    node_name = var.template_node # null = same node as the VM
+    full      = true
   }
 
   # Pinned rather than inherited: Packer's clone builder defaults templates to the

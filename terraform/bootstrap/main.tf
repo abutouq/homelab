@@ -28,6 +28,7 @@ locals {
       "VM.Allocate", "VM.Audit", "VM.Clone", "VM.Config.CDROM", "VM.Config.CPU",
       "VM.Config.Cloudinit", "VM.Config.Disk", "VM.Config.HWType", "VM.Config.Memory",
       "VM.Config.Network", "VM.Config.Options", "VM.PowerMgmt",
+      "VM.Migrate",          # node_name changes with migrate = true, and clones from a template on another node
       "VM.GuestAgent.Audit", # reading VM IPs from the QEMU agent (split out of VM.Monitor in PVE 9)
       # downloading cloud images (proxmox_virtual_environment_download_file, ../big.tf)
       "Datastore.AllocateTemplate", "Sys.Audit", "Sys.Modify",

@@ -7,6 +7,12 @@ variable "vm_id" {
 variable "node_name" {
   type = string
 }
+# Node holding template_vm_id, when it isn't node_name. The provider clones
+# there and migrates the result to node_name.
+variable "template_node" {
+  type    = string
+  default = null
+}
 variable "template_vm_id" {
   type = number
 }
