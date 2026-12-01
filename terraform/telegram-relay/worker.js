@@ -3,7 +3,7 @@
 // placed outside Jordan, forwards the request unchanged.
 //
 // Only the bot methods the bots use are forwarded: it is not a general proxy.
-const ALLOWED = /^\/bot\d+:[A-Za-z0-9_-]+\/(sendMessage|sendDocument|getMe)$/;
+const ALLOWED = /^\/bot\d+:[A-Za-z0-9_-]+\/(sendMessage|sendDocument|getMe|getUpdates)$/;
 
 export default {
   async fetch(request) {
