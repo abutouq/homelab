@@ -1,6 +1,4 @@
 freqtrade/strategies
-ansible/reset_cni_and_iscsi.yml
-ansible/hosts.ini
 freqtrade/PostgreSQL
 architecture/.DS_Store
 freqtrade/Strategy005_SandidEdition-prod.sqlite
@@ -22,3 +20,4 @@ terraform/vault-cluster.json
 # Packer downloaded ISOs
 packer/downloaded_iso_path/
 packer/packer_cache/
+ansible/proxmox-hosts.ini
