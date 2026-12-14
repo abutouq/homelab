@@ -61,7 +61,8 @@ module "tf_control_plane_01" {
   teleport_proxy_ip = split("/", module.tf_teleport_apps_01.ip_address)[0]
   # 2 GB ran out of memory (2026-10-07: installing ESO froze one, and with only
   # 2 etcd members that took the whole cluster down).
-  memory_mb = 3072
+  # 3 GB too (2026-12-10: sat at 3104/3072 MB, etcd stalled and lost quorum).
+  memory_mb = 4096
 }
 
 module "tf_control_plane_02" {
@@ -103,8 +104,12 @@ module "tf_worker_02" {
   source              = "${path.root}/modules/vm"
   vm_name             = "tf-worker-02"
   vm_id               = 9004
-  node_name           = local.nodes.pve02.name
+  # Moved off pve-02 (2026-12-10): with tf-control-plane-02 + tf-control-plane-cka
+  # there it had ~150 MB free and both workers froze out of memory.
+  node_name           = local.nodes.pve.name
+  # pve's own template (9000) lost its base disk; clone pve-02's and migrate.
   template_vm_id      = local.nodes.pve02.template
+  template_node       = local.nodes.pve02.name
   ip_address          = "192.168.0.11/24"
   gateway             = "192.168.0.1"
   ssh_public_key      = trimspace(file("~/.ssh/id_ed25519.pub"))
@@ -541,4 +546,39 @@ resource "cloudflare_dns_record" "ase_market" {
 import {
   to = cloudflare_dns_record.ase_market
   id = "${local.cloudflare["zone_id"]}/6d1c867411df97f720a82db164da52b1"
+}
+
+module "tf_control_plane_cka" {
+  source              = "${path.root}/modules/vm"
+  vm_name             = "tf-control-plane-cka"
+  vm_id               = 9022
+  node_name           = local.nodes.pve02.name
+  template_vm_id      = local.nodes.pve02.template
+  ip_address          = "192.168.0.40/24"
+  gateway             = "192.168.0.1"
+  ssh_public_key      = trimspace(file("~/.ssh/id_ed25519.pub"))
+  teleport_role       = "agent"
+  teleport_join_token = random_password.teleport_join_token.result
+  # teleport.homebytes.space still resolves to .158; drop this after the DNS cutover.
+  teleport_proxy_ip = split("/", module.tf_teleport_apps_01.ip_address)[0]
+  # 2 GB ran out of memory (2026-10-07: installing ESO froze one, and with only
+  # 2 etcd members that took the whole cluster down).
+  memory_mb = 3072
+}
+
+module "tf_worker_cka" {
+  source              = "${path.root}/modules/vm"
+  vm_name             = "tf-worker-cka"
+  vm_id               = 9023
+  node_name           = local.nodes.big.name
+  template_vm_id      = local.nodes.big.template
+  ip_address          = "192.168.0.41/24"
+  gateway             = "192.168.0.1"
+  ssh_public_key      = trimspace(file("~/.ssh/id_ed25519.pub"))
+  teleport_role       = "agent"
+  teleport_join_token = random_password.teleport_join_token.result
+  # teleport.homebytes.space still resolves to .158; drop this after the DNS cutover.
+  teleport_proxy_ip = split("/", module.tf_teleport_apps_01.ip_address)[0]
+  # kvm64 hides AVX2 etc.; kids-app's claude CLI spins forever without them.
+  cpu_type = "x86-64-v3"
 }

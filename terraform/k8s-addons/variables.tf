@@ -47,7 +47,7 @@ variable "proxmox_node_zones" {
     "tf-control-plane-01" = "big"
     "tf-control-plane-02" = "pve-02"
     "tf-worker-01"        = "big"
-    "tf-worker-02"        = "pve-02"
+    "tf-worker-02"        = "pve"
   }
 }
 
