@@ -22,6 +22,11 @@
     control_plane_vip: "192.168.0.19"
     pod_network_cidr: "10.100.0.0/16" # must match terraform/k8s-addons/variables.tf's pod_cidr
     kube_vip_version: "v0.8.0"
+    # kube-vip's defaults (5s/3s/1s) drop the VIP whenever etcd is slow for
+    # 3s (2026-12-13: 1335 restarts, VIP mostly unassigned, "no route to host").
+    kube_vip_lease_duration: 15
+    kube_vip_renew_deadline: 10
+    kube_vip_retry_period: 2
   tasks:
     - name: Check whether this node is already initialized
       stat:
@@ -50,10 +55,22 @@
         --controlplane
         --arp
         --leaderElection
+        --leaseDuration {{ kube_vip_lease_duration }}
+        --leaseRenewDuration {{ kube_vip_renew_deadline }}
+        --leaseRetry {{ kube_vip_retry_period }}
         > /etc/kubernetes/manifests/kube-vip.yaml
       args:
         creates: /etc/kubernetes/manifests/kube-vip.yaml
       when: not admin_conf.stat.exists
+
+    # The generate step above only runs on a fresh node, so set the lease
+    # timings on manifests that already exist too. kubelet restarts the pod.
+    - name: Set kube-vip lease timings
+      replace:
+        path: /etc/kubernetes/manifests/kube-vip.yaml
+        regexp: '(- name: {{ item.key }}\n\s+value: )"\d+"'
+        replace: '\1"{{ item.value }}"'
+      loop: "{{ {'vip_leaseduration': kube_vip_lease_duration, 'vip_renewdeadline': kube_vip_renew_deadline, 'vip_retryperiod': kube_vip_retry_period} | dict2items }}"
 
     - name: Run kubeadm init
       command: >
@@ -119,6 +136,11 @@
   vars:
     control_plane_vip: "192.168.0.19"
     kube_vip_version: "v0.8.0"
+    # kube-vip's defaults (5s/3s/1s) drop the VIP whenever etcd is slow for
+    # 3s (2026-12-13: 1335 restarts, VIP mostly unassigned, "no route to host").
+    kube_vip_lease_duration: 15
+    kube_vip_renew_deadline: 10
+    kube_vip_retry_period: 2
     first_cp: "{{ groups['control_plane'][0] }}"
   tasks:
     - name: Check whether this node already joined
@@ -148,10 +170,22 @@
         --controlplane
         --arp
         --leaderElection
+        --leaseDuration {{ kube_vip_lease_duration }}
+        --leaseRenewDuration {{ kube_vip_renew_deadline }}
+        --leaseRetry {{ kube_vip_retry_period }}
         > /etc/kubernetes/manifests/kube-vip.yaml
       args:
         creates: /etc/kubernetes/manifests/kube-vip.yaml
       when: not kubelet_conf.stat.exists
+
+    # The generate step above only runs on a fresh node, so set the lease
+    # timings on manifests that already exist too. kubelet restarts the pod.
+    - name: Set kube-vip lease timings
+      replace:
+        path: /etc/kubernetes/manifests/kube-vip.yaml
+        regexp: '(- name: {{ item.key }}\n\s+value: )"\d+"'
+        replace: '\1"{{ item.value }}"'
+      loop: "{{ {'vip_leaseduration': kube_vip_lease_duration, 'vip_renewdeadline': kube_vip_renew_deadline, 'vip_retryperiod': kube_vip_retry_period} | dict2items }}"
 
     - name: Join this node as a control-plane node
       command: "{{ hostvars[first_cp]['control_plane_join_command'] }}"
